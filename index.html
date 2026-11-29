@@ -34,6 +34,9 @@
   .card b{display:flex;align-items:center;gap:8px} .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
   .card small{color:var(--muted);display:block;margin-top:2px}
   h2{font-size:16px;margin:22px 0 8px}
+  .hint{font-size:13px;opacity:.8;margin:6px 0}.hint.small{font-size:12px;opacity:.6}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .actions a{padding:8px 12px;border:1px solid currentColor;border-radius:10px;text-decoration:none;color:inherit;font-size:13px;font-weight:600}
   ul{list-style:none;margin:0;padding:0} li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;justify-content:space-between}
   li span:last-child{color:var(--muted);white-space:nowrap;font-size:13px}
   @media (prefers-reduced-motion:reduce){.working .person-body,.pulse,.flow,.bubble{animation:none}}
@@ -45,6 +48,12 @@
 <main>
 <svg id="scene" viewBox="0 0 900 560" role="img" aria-label="The Etoory team office: a manager desk at the top and three agents reporting to it"></svg>
 <div class="grid" id="cards"></div>
+<h2>Talk to the team</h2>
+<p class="hint">Easiest: message your Telegram bot. Try <b>status</b>, <b>research</b>, <b>briefing</b>, <b>shortlist &lt;perfume&gt;</b>, <b>reject &lt;perfume&gt;</b>, <b>reset &lt;perfume&gt;</b>. The team answers within about an hour.</p>
+<p class="actions"><a href="https://github.com/etoorystore-gif/etoory-agent/actions/workflows/team.yml" target="_blank" rel="noopener">Run the team now</a>
+<a href="https://github.com/etoorystore-gif/etoory-agent/tree/main/drafts" target="_blank" rel="noopener">Open listing drafts</a>
+<a href="https://github.com/etoorystore-gif/etoory-agent/tree/main/reports" target="_blank" rel="noopener">Open research reports</a></p>
+<p class="hint small">These links only work for the shop owner (the data is private).</p>
 <h2>Recent team messages</h2>
 <ul id="feed"></ul>
 </main>
