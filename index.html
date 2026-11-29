@@ -256,7 +256,8 @@ function countFor(id){
   if(id==='store_manager')return (OV.low_stock.length?1:0)+(OV.orders_to_review?1:0);
   return 0;
 }
-function waitingIdeas(){return OV.ideas.filter(i=>['Discovered','Researching'].includes(i.status)&&i.score!=null)}
+function waitingIdeas(){return OV.ideas.filter(i=>['Discovered','Researching'].includes(i.status)&&i.score!=null&&!i.hidden)}
+function hiddenIdeas(){return OV.ideas.filter(i=>['Discovered','Researching'].includes(i.status)&&i.score!=null&&i.hidden)}
 function draftFile(i){return LISTS.drafts.find(x=>x.name.endsWith('-'+safeName(i.name)+'.md')||x.name.endsWith('-'+slug(i.name)+'.md'))}
 function bubble(svg,x,y,text){
   const lines=wrap(text,24),w=190,hh=18+lines.length*17,bx=Math.max(8,Math.min(900-w-8,x-w/2)),by=y-hh-6;
@@ -358,10 +359,23 @@ function draftCard(i,file){
 }
 async function toggleDraft(i,file){const key='draft'+i.id;if(OPEN.has(key)){OPEN.delete(key);return renderInbox()}OPEN.add(key);renderInbox();
   if(!DRAFTS[file.name]){try{const r=await gh(`/repos/${REPO}/contents/drafts/${encodeURIComponent(file.name)}?ref=main`,{headers:{'Accept':'application/vnd.github.raw+json'},cache:'no-store'});if(!r.ok)throw 0;DRAFTS[file.name]=parseDraft(await r.text())}catch(e){toast('Could not open the draft.');OPEN.delete(key)}renderInbox()}}
+function rulesCard(){
+  const r=(OV.rules&&OV.rules.researcher)||{min_confidence:0,min_score:0},txt=OV.rules&&OV.rules.researcher_text,hid=hiddenIdeas().length;
+  const sel=(id,opts,val)=>{const e=h('select',{id,'aria-label':id==='ruleConf'?'Minimum confidence':'Minimum score',style:'padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit'});
+    opts.forEach(([v,l])=>{const o=h('option',{value:v},l);if(String(v)===String(val))o.selected=true;e.append(o)});return e};
+  const conf=sel('ruleConf',[['any','Any confidence'],['medium','Medium or higher'],['high','High only']],r.min_confidence===3?'high':r.min_confidence===2?'medium':'any');
+  const score=sel('ruleScore',[[0,'Any score'],[50,'Score 50+'],[60,'Score 60+'],[70,'Score 70+'],[80,'Score 80+']],r.min_score);
+  return h('div',{class:'item'},h('div',{class:'tag'},'Standing rule'),h('h3',null,txt?'Only show ideas with '+txt:'Showing every idea'),
+    hid?h('div',{class:'meta'},hid+' idea(s) hidden by this rule (kept, not deleted).'):null,
+    h('div',{class:'actions'},conf,score),
+    h('div',{class:'actions'},h('button',{class:'btn',type:'button',onclick:()=>{enqueue('rule researcher confidence '+$('ruleConf').value);enqueue('rule researcher score '+$('ruleScore').value)}},'Save rule'),
+      txt?h('button',{class:'btn ghost',type:'button',onclick:()=>enqueue('rule researcher clear')},'Clear rule'):null));
+}
 function infoCard(tag,title,meta,extra){return h('div',{class:'item'},h('div',{class:'top'},h('div',null,h('div',{class:'tag'},tag),h('h3',null,title),meta?h('div',{class:'meta'},meta):null)),extra)}
 function wants(id){
   const out=[];
   if(id==='researcher'){
+    out.push(rulesCard());
     const w=waitingIdeas();w.forEach(i=>out.push(ideaCard(i)));
     if(!w.length)out.push(h('div',{class:'allclear'},h('b',null,'Nothing waiting \u2705'),h('div',{class:'muted'},'I will add new perfume ideas here when I find them.'),h('div',{class:'actions',style:'margin-top:10px;justify-content:center'},h('button',{class:'btn small',type:'button',onclick:()=>enqueue('research')},'Find new ideas now'))));
   }else if(id==='listing_writer'){
@@ -423,7 +437,7 @@ function toast(text,undo){const t=h('div',{class:'toast'},h('span',null,text),un
 function decide(item,verb){BUSY.add(item.id);enqueue(`${verb} ${item.name}`,item);renderInbox()}
 function enqueue(cmd,item){
   const word=cmd.trim().split(' ')[0].toLowerCase();
-  if(!TOKEN)return;if(!['status','research','briefing','shortlist','reject','reset','listed'].includes(word)){toast('I only understand: status, research, briefing, shortlist, reject, reset, listed.');return}
+  if(!TOKEN)return;if(!['status','research','briefing','shortlist','reject','reset','listed','rule'].includes(word)){toast('I only understand: status, research, briefing, shortlist, reject, reset, listed, rule.');return}
   if(item)BUSY.add(item.id);QUEUE.push({cmd,item});if(!PENDING)flush();else toast('Queued. It runs right after the current one.');
 }
 async function flush(){
