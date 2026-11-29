@@ -1,0 +1,41 @@
+{
+ "generated_at": "2026-11-29T06:49:59+00:00",
+ "agents": [
+  {
+   "id": "manager",
+   "name": "Manager",
+   "role": "Runs the team, sends your daily briefing",
+   "state": "idle",
+   "line": "0 open task(s) across the team",
+   "minutes_ago": null
+  },
+  {
+   "id": "store_manager",
+   "name": "Store agent",
+   "role": "Orders, stock and listings",
+   "state": "idle",
+   "line": "4 item(s) low on stock",
+   "minutes_ago": null
+  },
+  {
+   "id": "researcher",
+   "name": "Researcher",
+   "role": "Finds perfume ideas",
+   "state": "idle",
+   "line": "0 idea(s) waiting for your decision",
+   "minutes_ago": null
+  },
+  {
+   "id": "listing_writer",
+   "name": "Listing writer",
+   "role": "Drafts listings for you to approve",
+   "state": "idle",
+   "line": "No drafts waiting",
+   "minutes_ago": null
+  }
+ ],
+ "messages": [],
+ "owner": {
+  "needs_you": 0
+ }
+}

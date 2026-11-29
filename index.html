@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etoory Team Office</title>
+<style>
+  :root{
+    --bg:#f4efe6; --floor:#e6dccb; --wall:#fbf8f2; --ink:#2b2622; --muted:#7a6f63; --line:#b9ab98;
+    --desk:#c89b6b; --desk-top:#d9b184; --card:#ffffff; --idle:#4caf7d; --work:#e8a33d; --need:#e0556b;
+    --m:#6b5bd2; --s:#2f8f83; --r:#d2763b; --w:#c0508c; --o:#3b6fd4;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#1d1a17; --floor:#2c2722; --wall:#26221e; --ink:#f1ebe2; --muted:#a69a8c; --line:#5a4f44;
+      --desk:#8a6644; --desk-top:#a37a53; --card:#2a2622; }
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+  header{max-width:980px;margin:0 auto;padding:22px 18px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px}
+  .upd{color:var(--muted);font-size:13px}
+  .demo{display:none;margin:0 auto;max-width:980px;padding:0 18px;color:var(--need);font-size:13px}
+  main{max-width:980px;margin:0 auto;padding:6px 18px 40px}
+  #scene{width:100%;height:auto;display:block;border-radius:18px;background:var(--wall);border:1px solid var(--line)}
+  .person-body{transition:transform .3s} .working .person-body{animation:bob 1.1s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-3px)}}
+  .pulse{animation:pulse 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes pulse{50%{transform:scale(1.35);opacity:.55}}
+  .flow{stroke-dasharray:6 7;animation:flow 1.2s linear infinite} @keyframes flow{to{stroke-dashoffset:-26}}
+  .bubble{animation:pop .35s ease-out both} @keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+  text{font-family:inherit}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .card b{display:flex;align-items:center;gap:8px} .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .card small{color:var(--muted);display:block;margin-top:2px}
+  h2{font-size:16px;margin:22px 0 8px}
+  ul{list-style:none;margin:0;padding:0} li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;justify-content:space-between}
+  li span:last-child{color:var(--muted);white-space:nowrap;font-size:13px}
+  @media (prefers-reduced-motion:reduce){.working .person-body,.pulse,.flow,.bubble{animation:none}}
+</style>
+</head>
+<body>
+<header><h1>Etoory Team Office</h1><div class="upd" id="upd">Loading…</div></header>
+<div class="demo" id="demo">Showing sample data: live status could not be loaded.</div>
+<main>
+<svg id="scene" viewBox="0 0 900 560" role="img" aria-label="The Etoory team office: a manager desk at the top and three agents reporting to it"></svg>
+<div class="grid" id="cards"></div>
+<h2>Recent team messages</h2>
+<ul id="feed"></ul>
+</main>
+<script>
+const COLORS={manager:'var(--m)',store_manager:'var(--s)',researcher:'var(--r)',listing_writer:'var(--w)'};
+const POS={manager:{x:450,y:140},store_manager:{x:170,y:410},researcher:{x:450,y:410},listing_writer:{x:730,y:410}};
+const OWNER={x:820,y:120};
+const STATE_COLOR={idle:'var(--idle)',working:'var(--work)',needs_you:'var(--need)'};
+const STATE_TEXT={idle:'Idle',working:'Working',needs_you:'Needs you'};
+const SAMPLE={generated_at:new Date().toISOString(),owner:{needs_you:1},agents:[
+ {id:'manager',name:'Manager',role:'Runs the team, sends your daily briefing',state:'working',line:'2 open task(s) across the team',minutes_ago:12},
+ {id:'store_manager',name:'Store agent',role:'Orders, stock and listings',state:'idle',line:'0 item(s) low on stock',minutes_ago:34},
+ {id:'researcher',name:'Researcher',role:'Finds perfume ideas',state:'needs_you',line:'3 idea(s) waiting for your decision',minutes_ago:70},
+ {id:'listing_writer',name:'Listing writer',role:'Drafts listings for you to approve',state:'working',line:'No drafts waiting',minutes_ago:5}],
+ messages:[{from:'manager',to:'listing_writer',text:'Draft a listing for a shortlisted perfume',minutes_ago:5},{from:'researcher',to:'manager',text:'I found new perfume ideas',minutes_ago:70}]};
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs={},parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function ago(m){if(m==null)return 'no activity yet';if(m<2)return 'just now';if(m<60)return m+' min ago';if(m<1440)return Math.round(m/60)+' h ago';return Math.round(m/1440)+' d ago'}
+function wrap(t,n){const w=t.split(' '),out=[];let cur='';for(const x of w){if((cur+' '+x).trim().length>n){out.push(cur);cur=x}else cur=(cur+' '+x).trim()}if(cur)out.push(cur);return out.slice(0,3)}
+
+function person(svg,a,p,idx){
+  const g=el('g',{class:a.state==='working'?'working':''},svg);
+  el('ellipse',{cx:p.x,cy:p.y+78,rx:78,ry:11,fill:'rgba(0,0,0,.12)'},g);
+  el('rect',{x:p.x-82,y:p.y+34,width:164,height:40,rx:8,fill:'var(--desk)'},g);
+  el('rect',{x:p.x-82,y:p.y+28,width:164,height:16,rx:8,fill:'var(--desk-top)'},g);
+  el('rect',{x:p.x-26,y:p.y+4,width:52,height:34,rx:4,fill:'#2f3640'},g);
+  el('rect',{x:p.x-22,y:p.y+8,width:44,height:26,rx:2,fill:a.state==='idle'?'#41505f':'#79d2b7'},g);
+  const body=el('g',{class:'person-body'},g);
+  el('rect',{x:p.x-22,y:p.y-34,width:44,height:40,rx:18,fill:COLORS[a.id]},body);
+  el('circle',{cx:p.x,cy:p.y-50,r:20,fill:'#f2c9a0'},body);
+  el('circle',{cx:p.x-7,cy:p.y-52,r:2.6,fill:'#2b2622'},body);el('circle',{cx:p.x+7,cy:p.y-52,r:2.6,fill:'#2b2622'},body);
+  el('path',{d:`M${p.x-6} ${p.y-43} q6 5 12 0`,stroke:'#2b2622','stroke-width':2,fill:'none','stroke-linecap':'round'},body);
+  if(a.id==='manager'){el('rect',{x:p.x-19,y:p.y-74,width:38,height:12,rx:5,fill:'#2b2622'},body);el('path',{d:`M${p.x} ${p.y-30} l-6 14 6 6 6-6z`,fill:'#fff'},body)}
+  else el('path',{d:`M${p.x-20} ${p.y-62} q20-22 40 0 q-20-8-40 0z`,fill:['#5a3b2a','#2b2622','#8a4b2a'][idx%3]},body);
+  const sc=STATE_COLOR[a.state];
+  const t=el('text',{x:p.x,y:p.y+100,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'var(--ink)'},g,a.name);
+  const d=el('circle',{cx:p.x+(a.name.length*4.4)+14,cy:p.y+95,r:6,fill:sc,class:a.state==='needs_you'?'pulse':''},g);
+}
+function bubble(svg,x,y,text,side){
+  const lines=wrap(text,24),w=190,h=18+lines.length*17,bx=Math.max(8,Math.min(900-w-8,x-w/2)),by=y-h-6;
+  const g=el('g',{class:'bubble'},svg);
+  el('rect',{x:bx,y:by,width:w,height:h,rx:12,fill:'var(--card)',stroke:'var(--line)'},g);
+  el('path',{d:`M${x-7} ${by+h} l7 9 7-9z`,fill:'var(--card)',stroke:'var(--line)'},g);
+  el('rect',{x:x-6,y:by+h-2,width:12,height:3,fill:'var(--card)'},g);
+  lines.forEach((l,i)=>el('text',{x:bx+12,y:by+22+i*17,'font-size':13,fill:'var(--ink)'},g,l));
+}
+function render(d){
+  const svg=document.getElementById('scene');svg.innerHTML='';
+  el('rect',{x:0,y:0,width:900,height:560,fill:'var(--wall)'},svg);
+  el('rect',{x:0,y:250,width:900,height:310,fill:'var(--floor)'},svg);
+  el('rect',{x:60,y:28,width:150,height:90,rx:8,fill:'#9ed3ef',stroke:'var(--line)','stroke-width':3,opacity:.85},svg);
+  el('line',{x1:135,y1:28,x2:135,y2:118,stroke:'var(--line)','stroke-width':3},svg);el('line',{x1:60,y1:73,x2:210,y2:73,stroke:'var(--line)','stroke-width':3},svg);
+  el('text',{x:450,y:36,'text-anchor':'middle','font-size':13,fill:'var(--muted)','font-weight':600,'letter-spacing':2},svg,'ETOORY HQ');
+  const by={};d.agents.forEach(a=>by[a.id]=a);
+  // reporting lines: every agent reports to the manager
+  ['store_manager','researcher','listing_writer'].forEach(id=>{
+    const a=by[id];if(!a)return;const p=POS[id],m=POS.manager;
+    el('path',{d:`M${p.x} ${p.y-90} C ${p.x} ${(p.y+m.y)/2}, ${m.x} ${(p.y+m.y)/2+30}, ${m.x} ${m.y+40}`,stroke:'var(--line)','stroke-width':3,fill:'none',class:a.state==='working'?'flow':''},svg);
+  });
+  d.agents.forEach((a,i)=>person(svg,a,POS[a.id],i));
+  // owner
+  const o=el('g',{},svg);
+  el('rect',{x:OWNER.x-46,y:OWNER.y-30,width:92,height:56,rx:14,fill:d.owner.needs_you?'var(--need)':'var(--o)'},o);
+  el('text',{x:OWNER.x,y:OWNER.y-4,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'#fff'},o,'You');
+  el('text',{x:OWNER.x,y:OWNER.y+15,'text-anchor':'middle','font-size':12,fill:'#fff'},o,d.owner.needs_you?`${d.owner.needs_you} need you`:'all clear');
+  el('path',{d:`M${POS.manager.x+90} ${POS.manager.y+10} L ${OWNER.x-46} ${OWNER.y}`,stroke:'var(--o)','stroke-width':3,fill:'none',class:'flow'},svg);
+  // latest messages as bubbles over the sender
+  const shown={};
+  d.messages.slice(0,4).forEach(m=>{if(shown[m.from]||!POS[m.from])return;shown[m.from]=1;const p=POS[m.from];if(m.from==='manager')bubble(svg,p.x-210,p.y-30,m.text);else bubble(svg,p.x,p.y-96,m.text)});
+  // cards + feed
+  const cards=document.getElementById('cards');cards.innerHTML='';
+  d.agents.forEach(a=>{const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<b><span class="dot" style="background:${STATE_COLOR[a.state]}"></span>${a.name} · ${STATE_TEXT[a.state]}</b><small>${a.role}</small><div>${a.line}</div><small>Last active: ${ago(a.minutes_ago)}</small>`;cards.appendChild(c)});
+  const feed=document.getElementById('feed');feed.innerHTML='';
+  const N=id=>(by[id]?by[id].name:'You');
+  (d.messages.length?d.messages:[{from:'manager',to:'manager',text:'No messages yet',minutes_ago:null}]).forEach(m=>{const li=document.createElement('li');
+    li.innerHTML=`<span><b>${N(m.from)}</b> → ${N(m.to)}: ${m.text}</span><span>${m.minutes_ago==null?'':ago(m.minutes_ago)}</span>`;feed.appendChild(li)});
+  document.getElementById('upd').textContent='Updated '+new Date(d.generated_at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
+}
+fetch('status.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(render).catch(()=>{document.getElementById('demo').style.display='block';render(SAMPLE)});
+</script>
+</body>
+</html>
