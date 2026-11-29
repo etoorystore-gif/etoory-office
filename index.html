@@ -103,18 +103,13 @@
 </header>
 <div class="demo" id="demo">Showing sample data: live status could not be loaded.</div>
 
-<section class="block" id="inboxBlock" aria-labelledby="inboxTitle">
-  <div class="head"><h2 id="inboxTitle">Needs you</h2><span class="badge zero hidden" id="inboxBadge">0</span></div>
-  <div class="cards" id="inbox"></div>
-</section>
-
-<section class="block hidden" id="briefBlock"><details class="card"><summary>Today’s briefing from the Manager</summary><div class="body briefing" id="briefing"></div></details></section>
+<section class="block hidden" id="lockArea"></section>
 
 <section class="block">
-  <div class="head"><h2>The office</h2></div>
+  <div class="head"><h2>The office</h2><span class="badge zero hidden" id="inboxBadge" title="Things waiting for you">0</span></div>
   <div class="scenewrap">
     <svg id="scene" viewBox="0 0 900 560" role="group" aria-label="The Etoory team office: the Manager at the back and three agents at their desks"></svg>
-    <div class="tip">Click a team member to see what they are doing.</div>
+    <div class="tip" id="tip">Click an agent to see what they want from you. A red number means they are waiting for you.</div>
   </div>
   <div class="grid" id="cards"></div>
   <section class="panel hidden" id="detail" aria-live="polite"></section>
@@ -251,7 +246,18 @@ function person(svg,a,p,idx){
   if(a.state==='needs_you'){const nx=p.x-84,ny=p.y+8;el('rect',{x:nx,y:ny,width:24,height:24,fill:'#ffe066',stroke:'#e0b84a',transform:`rotate(-8 ${nx} ${ny})`},g);el('text',{x:nx+12,y:ny+19,'text-anchor':'middle','font-size':16,'font-weight':800,fill:'#d6475e',transform:`rotate(-8 ${nx} ${ny})`},g,'!')}
   el('text',{x:p.x,y:p.y+101,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'var(--ink)',stroke:'var(--paper)','stroke-width':3,'paint-order':'stroke'},g,a.name);
   el('circle',{cx:p.x+(a.name.length*4.6)+14,cy:p.y+96,r:6,fill:STATE_COLOR[a.state],stroke:'var(--paper)','stroke-width':2,class:a.state==='needs_you'?'pulse':''},g);
+  const n=countFor(a.id);
+  if(n>0){const bg=el('g',{class:'bubble'},g);el('circle',{cx:p.x+52,cy:p.y-84,r:15,fill:'#dc4b63',stroke:'#fff','stroke-width':3},bg);el('text',{x:p.x+52,y:p.y-78.5,'text-anchor':'middle','font-size':16,'font-weight':800,fill:'#fff'},bg,String(n))}
 }
+function countFor(id){
+  if(!OV)return 0;
+  if(id==='researcher')return waitingIdeas().length;
+  if(id==='listing_writer')return OV.ideas.filter(i=>i.status==='Shortlisted'&&draftFile(i)).length;
+  if(id==='store_manager')return (OV.low_stock.length?1:0)+(OV.orders_to_review?1:0);
+  return 0;
+}
+function waitingIdeas(){return OV.ideas.filter(i=>['Discovered','Researching'].includes(i.status)&&i.score!=null)}
+function draftFile(i){return LISTS.drafts.find(x=>x.name.endsWith('-'+safeName(i.name)+'.md')||x.name.endsWith('-'+slug(i.name)+'.md'))}
 function bubble(svg,x,y,text){
   const lines=wrap(text,24),w=190,hh=18+lines.length*17,bx=Math.max(8,Math.min(900-w-8,x-w/2)),by=y-hh-6;
   const g=el('g',{class:'bubble','pointer-events':'none'},svg);
@@ -282,7 +288,7 @@ function render(d){
   const shown={};d.messages.slice(0,3).forEach(m=>{if(shown[m.from]||!POS[m.from])return;shown[m.from]=1;const p=POS[m.from];if(m.from==='manager')bubble(svg,p.x-215,p.y-10,m.text);else bubble(svg,p.x,p.y-106,m.text)});
   const cards=$('cards');cards.textContent='';
   d.agents.forEach(a=>cards.append(h('button',{class:'agentcard'+(SELECTED===a.id?' sel':''),type:'button','data-id':a.id,onclick:()=>select(a.id)},
-    h('b',null,h('span',{class:'dot',style:'background:'+STATE_COLOR[a.state]}),a.name+' · '+STATE_TEXT[a.state]),h('small',null,a.role),h('div',null,a.line),h('small',null,'Last active: '+ago(a.minutes_ago)))));
+    h('b',null,h('span',{class:'dot',style:'background:'+STATE_COLOR[a.state]}),a.name+' · '+STATE_TEXT[a.state],countFor(a.id)?h('span',{class:'badge',style:'margin-left:auto'},countFor(a.id)):null),h('small',null,a.role),h('div',null,a.line),h('small',null,'Last active: '+ago(a.minutes_ago)))));
   const N=id=>(by[id]?by[id].name:'You'),feed=$('feed');feed.textContent='';
   (d.messages.length?d.messages:[{from:'manager',to:'manager',text:'No messages yet',minutes_ago:null}]).forEach(m=>
     feed.append(h('li',null,h('span',null,h('b',null,N(m.from)),' → '+N(m.to)+': '+m.text),h('span',null,m.minutes_ago==null?'':ago(m.minutes_ago)))));
@@ -310,15 +316,17 @@ function showDetail(id){
   const a=DATA.agents.find(x=>x.id===id);if(!a)return;const box=$('detail');box.classList.remove('hidden');box.textContent='';
   const N=x=>(DATA.agents.find(y=>y.id===x)||{name:'You'}).name;
   box.append(h('h3',null,a.name,h('span',{class:'chip',style:'background:'+STATE_COLOR[a.state]},STATE_TEXT[a.state]),h('button',{class:'btn ghost small',type:'button',style:'margin-left:auto',onclick:()=>{SELECTED=null;box.classList.add('hidden');document.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'))}},'Close')),
-    h('div',{class:'muted'},a.role),h('p',null,ABOUT[id]||''),h('div',null,a.line),h('div',{class:'muted small'},'Last active: '+ago(a.minutes_ago)));
+    h('div',{class:'muted'},a.role),h('p',null,ABOUT[id]||''),h('div',{class:'muted small'},'Last active: '+ago(a.minutes_ago)));
+  box.append(h('h4',null,'What '+a.name+' wants from you'));
+  const w=(TOKEN&&OV)?wants(id):[h('div',{class:'muted'},'Unlock owner mode at the top of the page to see this.')];
+  const wbox=h('div',{class:'cards'});w.forEach(x=>wbox.append(x));box.append(wbox);
   const mine=DATA.messages.filter(m=>m.from===id||m.to===id);box.append(h('h4',null,'Recent messages'));
   if(!mine.length)box.append(h('div',{class:'muted'},'Nothing yet.'));
   mine.slice(0,5).forEach(m=>box.append(h('div',{class:'row'},h('span',{class:'l'},N(m.from)+' → '+N(m.to)+': '+m.text),h('span',{class:'muted small'},ago(m.minutes_ago)))));
-  if(!TOKEN||!OV){box.append(h('p',{class:'muted small'},'Unlock owner mode to see the real tasks here.'));return}
+  if(!TOKEN||!OV)return;
   const tasks=OV.tasks.filter(t=>id==='manager'||t.to===id).slice(0,6);box.append(h('h4',null,id==='manager'?'Latest tasks given to the team':'Tasks'));
   if(!tasks.length)box.append(h('div',{class:'muted'},'No tasks yet.'));
   tasks.forEach(t=>box.append(h('div',{class:'row'},h('span',{class:'l'},(id==='manager'?N(t.to)+': ':'')+t.title,t.result?h('div',{class:'muted small'},t.result):null),h('span',{class:'chip',style:'background:'+(t.status==='open'?'var(--work)':t.status==='failed'?'var(--need)':'var(--idle)')},t.status))));
-  if(id==='store_manager'){box.append(h('h4',null,'Low stock'));if(!OV.low_stock.length)box.append(h('div',{class:'muted'},'Nothing is low.'));OV.low_stock.forEach(s=>box.append(h('div',{class:'row'},h('span',{class:'l'},s.name),h('span',{class:'muted'},s.qty+' '+s.unit))))}
   if(id==='researcher'&&LISTS.reports.length){box.append(h('h4',null,'Latest research reports'));LISTS.reports.slice(0,6).forEach(f=>box.append(h('div',{class:'row'},h('a',{href:f.html_url,target:'_blank',rel:'noopener'},f.name))))}
 }
 
@@ -350,18 +358,33 @@ function draftCard(i,file){
 }
 async function toggleDraft(i,file){const key='draft'+i.id;if(OPEN.has(key)){OPEN.delete(key);return renderInbox()}OPEN.add(key);renderInbox();
   if(!DRAFTS[file.name]){try{const r=await gh(`/repos/${REPO}/contents/drafts/${encodeURIComponent(file.name)}?ref=main`,{headers:{'Accept':'application/vnd.github.raw+json'},cache:'no-store'});if(!r.ok)throw 0;DRAFTS[file.name]=parseDraft(await r.text())}catch(e){toast('Could not open the draft.');OPEN.delete(key)}renderInbox()}}
+function infoCard(tag,title,meta,extra){return h('div',{class:'item'},h('div',{class:'top'},h('div',null,h('div',{class:'tag'},tag),h('h3',null,title),meta?h('div',{class:'meta'},meta):null)),extra)}
+function wants(id){
+  const out=[];
+  if(id==='researcher'){
+    const w=waitingIdeas();w.forEach(i=>out.push(ideaCard(i)));
+    if(!w.length)out.push(h('div',{class:'allclear'},h('b',null,'Nothing waiting \u2705'),h('div',{class:'muted'},'I will add new perfume ideas here when I find them.'),h('div',{class:'actions',style:'margin-top:10px;justify-content:center'},h('button',{class:'btn small',type:'button',onclick:()=>enqueue('research')},'Find new ideas now'))));
+  }else if(id==='listing_writer'){
+    const s=OV.ideas.filter(i=>i.status==='Shortlisted');
+    s.forEach(i=>{const f=draftFile(i);out.push(f?draftCard(i,f):infoCard('Shortlisted',i.name,'I am drafting this. It shows up here when ready (within about an hour).'))});
+    if(!s.length)out.push(h('div',{class:'allclear'},h('b',null,'No drafts waiting \u2705'),h('div',{class:'muted'},'Shortlist a perfume (ask the Researcher) and I will write its listing.')));
+  }else if(id==='store_manager'){
+    if(OV.low_stock.length)out.push(h('div',{class:'item'},h('div',{class:'tag'},'Low on stock'),...OV.low_stock.map(s=>h('div',{class:'row'},h('span',{class:'l'},s.name),h('span',{class:'muted'},s.qty+' '+s.unit)))));
+    if(OV.orders_to_review)out.push(infoCard('Orders',OV.orders_to_review+' order(s) don\u2019t match any stock item','Matching orders to stock is done on your computer for now.'));
+    if(!out.length)out.push(h('div',{class:'allclear'},h('b',null,'All good \u2705'),h('div',{class:'muted'},'Stock is fine and every order matches.')));
+  }else if(id==='manager'){
+    if(OV.briefing)out.push(h('div',{class:'item'},h('div',{class:'tag'},'Today\u2019s briefing'),h('div',{class:'briefing'},OV.briefing)));
+    out.push(h('div',{class:'actions'},h('button',{class:'btn ghost small',type:'button',onclick:()=>enqueue('status')},'Status'),h('button',{class:'btn ghost small',type:'button',onclick:()=>enqueue('briefing')},'Send me the briefing')));
+  }
+  return out;
+}
+let LASTCOUNTS='';
 function renderInbox(){
-  const box=$('inbox'),badge=$('inboxBadge'),keep=window.scrollY;box.textContent='';
-  if(!TOKEN||!OV){badge.classList.add('hidden');box.append(lockCard());return}
-  const items=[];
-  OV.ideas.filter(i=>i.status==='Shortlisted').forEach(i=>{const f=LISTS.drafts.find(x=>x.name.endsWith('-'+safeName(i.name)+'.md')||x.name.endsWith('-'+slug(i.name)+'.md'));
-    items.push(f?draftCard(i,f):h('div',{class:'item'},h('div',{class:'top'},h('div',null,h('div',{class:'tag'},'Shortlisted'),h('h3',null,i.name),h('div',{class:'meta'},'The Listing writer is drafting it. It shows up here when ready (within about an hour).')))))});
-  OV.ideas.filter(i=>['Discovered','Researching'].includes(i.status)&&i.score!=null).forEach(i=>items.push(ideaCard(i)));
-  if(OV.orders_to_review)items.push(h('div',{class:'item'},h('div',{class:'top'},h('div',null,h('div',{class:'tag'},'Orders'),h('h3',null,OV.orders_to_review+' order(s) don’t match any stock item'),h('div',{class:'meta'},'Matching orders to stock is done on your computer for now.')))));
-  const actionable=items.filter(x=>x.dataset.key).length+(OV.orders_to_review?1:0);
-  badge.classList.remove('hidden');badge.textContent=actionable;badge.classList.toggle('zero',!actionable);
-  if(!items.length)box.append(h('div',{class:'allclear'},h('b',null,'All clear ✅'),h('div',{class:'muted'},'Nothing needs you right now. The team will tell you here (and with one short Telegram message) when something does.')));
-  items.forEach(x=>box.append(x));window.scrollTo(0,keep);
+  const area=$('lockArea'),badge=$('inboxBadge'),open=!!(TOKEN&&OV);
+  area.classList.toggle('hidden',open);area.textContent='';if(!open)area.append(lockCard());
+  if(open){const tot=['researcher','listing_writer','store_manager'].reduce((n,i)=>n+countFor(i),0);badge.classList.remove('hidden');badge.textContent=tot+' waiting';badge.classList.toggle('zero',!tot)}else badge.classList.add('hidden');
+  const key=open?['researcher','listing_writer','store_manager'].map(countFor).join(','):'x';
+  if(DATA&&key!==LASTCOUNTS){LASTCOUNTS=key;render(DATA)}else if(SELECTED&&DATA)showDetail(SELECTED);
 }
 function lockCard(){
   return h('div',{class:'lock'},h('b',null,'Unlock to see what needs you'),
@@ -378,12 +401,12 @@ function lockCard(){
 /* ================= owner mode ================= */
 function gh(path,opts){return fetch(API+path,{...opts,headers:{'Authorization':'Bearer '+TOKEN,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opts&&opts.headers)}})}
 async function ghRaw(path){const r=await gh(path,{headers:{'Accept':'application/vnd.github.raw+json'},cache:'no-store'});if(!r.ok)throw new Error(String(r.status));return r.json()}
-function setMode(on){$('ownerBtn').textContent=on?'🔓 Owner mode':'🔒 Locked';$('orderBlock').classList.toggle('hidden',!on);$('briefBlock').classList.toggle('hidden',!on||!(OV&&OV.briefing));renderInbox();renderQuick()}
+function setMode(on){$('ownerBtn').textContent=on?'🔓 Owner mode':'🔒 Locked';$('orderBlock').classList.toggle('hidden',!on);renderInbox();renderQuick()}
 async function loadOwner(){
   if(!TOKEN)return false;
   try{OV=await ghRaw(`/repos/${REPO}/contents/owner/overview.json?ref=main`)}catch(e){return false}
   for(const k of ['drafts','reports']){try{const r=await gh(`/repos/${REPO}/contents/${k}?ref=main`,{cache:'no-store'});if(r.ok)LISTS[k]=(await r.json()).filter(f=>f.name.endsWith('.md')).sort((a,b)=>b.name.localeCompare(a.name))}catch(e){}}
-  if(OV.briefing)$('briefing').textContent=OV.briefing;$('briefBlock').classList.toggle('hidden',!OV.briefing);
+  
   renderInbox();if(SELECTED)showDetail(SELECTED);return true;
 }
 function lockMessage(s){const m=$('lockMsg');if(m)m.textContent=s==='401'?'That key was not accepted (wrong or expired).':s==='404'||s==='403'?'The key works but lacks access: it needs Actions (Read and write) and Contents (Read-only) on etoory-agent.':'Could not reach GitHub. Try again.'}
@@ -421,7 +444,7 @@ function fail(batch,msg){PENDING=null;batch.forEach(b=>b.item&&BUSY.delete(b.ite
 
 /* ================= data ================= */
 async function refreshStatus(){try{const r=await fetch('status.json?'+Date.now());if(!r.ok)throw 0;const d=await r.json();if(!DATA||d.generated_at!==DATA.generated_at){$('demo').style.display='none';render(d)}}catch(e){if(!DATA){$('demo').style.display='block';render(SAMPLE)}}}
-$('ownerBtn').addEventListener('click',()=>{if(TOKEN){if(confirm('Lock owner mode on this browser?'))lock();return}$('inboxBlock').scrollIntoView({behavior:'smooth'});const i=$('tokenIn');if(i)i.focus()});
+$('ownerBtn').addEventListener('click',()=>{if(TOKEN){if(confirm('Lock owner mode on this browser?'))lock();return}$('lockArea').scrollIntoView({behavior:'smooth'});const i=$('tokenIn');if(i)i.focus()});
 $('lockBtn').addEventListener('click',lock);
 $('cmdForm').addEventListener('submit',e=>{e.preventDefault();const v=$('cmdIn').value.trim();if(v){enqueue(v);$('cmdIn').value=''}});
 (async()=>{
