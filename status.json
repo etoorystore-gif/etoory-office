@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-29T08:00:25+00:00",
+ "generated_at": "2026-11-29T08:01:49+00:00",
  "agents": [
   {
    "id": "manager",
@@ -7,7 +7,7 @@
    "role": "Runs the team, sends your daily briefing",
    "state": "idle",
    "line": "0 open task(s) across the team",
-   "minutes_ago": 24
+   "minutes_ago": 25
   },
   {
    "id": "store_manager",
@@ -15,15 +15,15 @@
    "role": "Orders, stock and listings",
    "state": "idle",
    "line": "4 item(s) low on stock",
-   "minutes_ago": 46
+   "minutes_ago": 48
   },
   {
    "id": "researcher",
    "name": "Researcher",
    "role": "Finds perfume ideas",
    "state": "needs_you",
-   "line": "13 idea(s) waiting for your decision",
-   "minutes_ago": 24
+   "line": "12 idea(s) waiting for your decision",
+   "minutes_ago": 25
   },
   {
    "id": "listing_writer",
@@ -31,7 +31,7 @@
    "role": "Drafts listings for you to approve",
    "state": "needs_you",
    "line": "1 draft(s) ready for you",
-   "minutes_ago": 57
+   "minutes_ago": 59
   }
  ],
  "messages": [
@@ -39,43 +39,43 @@
    "from": "researcher",
    "to": "manager",
    "text": "I found new perfume ideas",
-   "minutes_ago": 21
+   "minutes_ago": 22
   },
   {
    "from": "owner",
    "to": "researcher",
    "text": "Find more perfume ideas",
-   "minutes_ago": 24
+   "minutes_ago": 25
   },
   {
    "from": "researcher",
    "to": "manager",
    "text": "I found new perfume ideas",
-   "minutes_ago": 29
+   "minutes_ago": 31
   },
   {
    "from": "manager",
    "to": "store_manager",
    "text": "Check stock and unmatched orders",
-   "minutes_ago": 58
+   "minutes_ago": 59
   },
   {
    "from": "manager",
    "to": "listing_writer",
    "text": "Draft a listing for a shortlisted perfume",
-   "minutes_ago": 58
+   "minutes_ago": 59
   },
   {
    "from": "store_manager",
    "to": "manager",
    "text": "Stock status changed",
-   "minutes_ago": 58
+   "minutes_ago": 59
   },
   {
    "from": "researcher",
    "to": "manager",
    "text": "I found new perfume ideas",
-   "minutes_ago": 58
+   "minutes_ago": 59
   }
  ],
  "owner": {
