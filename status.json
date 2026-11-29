@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-29T08:15:16+00:00",
+ "generated_at": "2026-11-29T08:16:01+00:00",
  "agents": [
   {
    "id": "manager",
@@ -15,7 +15,7 @@
    "role": "Orders, stock and listings",
    "state": "idle",
    "line": "4 item(s) low on stock",
-   "minutes_ago": 61
+   "minutes_ago": 62
   },
   {
    "id": "researcher",
@@ -31,7 +31,7 @@
    "role": "Drafts listings for you to approve",
    "state": "needs_you",
    "line": "1 draft(s) ready for you",
-   "minutes_ago": 72
+   "minutes_ago": 73
   }
  ],
  "messages": [
@@ -39,7 +39,7 @@
    "from": "researcher",
    "to": "manager",
    "text": "I found new perfume ideas",
-   "minutes_ago": 36
+   "minutes_ago": 37
   },
   {
    "from": "owner",
@@ -51,31 +51,31 @@
    "from": "researcher",
    "to": "manager",
    "text": "I found new perfume ideas",
-   "minutes_ago": 44
+   "minutes_ago": 45
   },
   {
    "from": "manager",
    "to": "store_manager",
    "text": "Check stock and unmatched orders",
-   "minutes_ago": 72
+   "minutes_ago": 73
   },
   {
    "from": "manager",
    "to": "listing_writer",
    "text": "Draft a listing for a shortlisted perfume",
-   "minutes_ago": 72
+   "minutes_ago": 73
   },
   {
    "from": "store_manager",
    "to": "manager",
    "text": "Stock status changed",
-   "minutes_ago": 72
+   "minutes_ago": 73
   },
   {
    "from": "researcher",
    "to": "manager",
    "text": "I found new perfume ideas",
-   "minutes_ago": 72
+   "minutes_ago": 73
   }
  ],
  "owner": {
