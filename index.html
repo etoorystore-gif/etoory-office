@@ -138,7 +138,7 @@ const ABOUT={
  store_manager:'Syncs Etsy orders, tracks perfume stock, and flags low stock and orders that do not match any stock item.',
  researcher:'Finds trending Middle Eastern perfumes with competing Etsy listings. New ideas show up in Needs you.',
  listing_writer:'Writes listing drafts for perfumes you shortlisted. Drafts only: it never publishes anything.',
- deep_researcher:'Digs into one drafted perfume when you click "Deep search this": competitor prices, keywords and tags, scent notes and reviews, where to buy it cheapest. Research only.'};
+ deep_researcher:'Runs a full independent research report on one drafted perfume when you ask: score, verdict, profit on your costs, competitors, keywords, where to buy, sources. Research only.'};
 const SAMPLE={generated_at:new Date().toISOString(),owner:{needs_you:1},agents:[
  {id:'manager',name:'Manager',role:'Runs the team, writes your briefing',state:'working',line:'2 open task(s) across the team',minutes_ago:12},
  {id:'store_manager',name:'Store agent',role:'Orders, stock and listings',state:'idle',line:'0 item(s) low on stock',minutes_ago:34},
@@ -358,7 +358,7 @@ function draftCard(i,file){
     box,
     BUSY.has(i.id)?h('div',{class:'pend'},h('span',{class:'spin'}),'Saving…'):
     h('div',{class:'actions'},h('button',{class:'btn',type:'button',onclick:()=>toggleDraft(i,file)},open?'Hide the draft':'Open the draft'),
-      h('button',{class:'btn ghost',type:'button',onclick:()=>enqueue('deepsearch '+clean(i.name))},'Deep search this'),
+      h('button',{class:'btn ghost',type:'button',onclick:()=>enqueue('deep research '+clean(i.name))},'Deep research this'),
       h('button',{class:'btn good',type:'button',onclick:()=>decide(i,'listed')},'✓ I listed it')),
     redoBox(i));
 }
@@ -398,16 +398,37 @@ function shoppingCard(){
     ...list.map(x=>h('div',{class:'row'},h('span',{class:'l'},x),h('button',{class:'btn ghost small',type:'button',onclick:()=>enqueue('restocked '+x)},'\u2713 Bought'))),
     h('div',{class:'actions'},n,h('button',{class:'btn',type:'button',onclick:add},'Add')));
 }
-function deepFile(i){return LISTS.deep.find(x=>x.name.endsWith('-'+slug(i.name)+'.md')||x.name.endsWith('-'+safeName(i.name)+'.md'))}
+function deepFile(i){const k=slug(i.name)+'-';return LISTS.deep.find(x=>x.name.startsWith(k)&&/^\d/.test(x.name.slice(k.length)))}
+const money=v=>v==null?'n/a':'$'+Number(v).toFixed(2);
+function sect(title,...kids){return h('div',{class:'field',style:'margin-top:8px'},h('div',{class:'fh'},h('span',{class:'tag'},title)),...kids.filter(Boolean))}
+function ul(a){return h('ul',{style:'margin:4px 0 0 18px;padding:0;font-size:14px'},...(a||[]).map(x=>h('li',null,String(x))))}
+function link(u,t){return /^https:\/\//.test(u)?h('a',{href:u,target:'_blank',rel:'noopener noreferrer'},t||u):h('span',null,t||'')}
+function reportView(r){
+  const sc=r.score||{},cats=sc.categories||{},cf=r.confidence||{},pf=r.profit||{rows:[]},sm=r.summary||{};
+  return h('div',null,
+    h('div',{class:'meta',style:'margin:6px 0'},(r.verdict.icon||'')+' '+r.verdict.label+' • '+sc.total+'/100 • '+cf.level+' confidence'),
+    r.verdict.explanation?h('div',{class:'muted'},r.verdict.explanation):null,
+    sect('Score',...Object.entries(cats).map(([k,c])=>h('div',{class:'row'},h('span',{class:'l'},k+' (weight '+c.weight+')'),h('span',null,c.score==null?'not assessed':c.score)),),sc.note?h('div',{class:'muted small'},sc.note):null),
+    sect('Main opportunity and risk',h('div',null,sm.main_opportunity||'n/a'),h('div',{style:'margin-top:4px'},'Risk: '+(sm.main_risk||'n/a'))),
+    sect('Profit on your costs',...pf.rows.map(x=>h('div',{class:'row'},h('span',{class:'l'},x.size_ml+' ml at '+money(x.price)),h('span',null,x.profit==null?'incomplete':money(x.profit)+' profit ('+Math.round((x.margin||0)*100)+'%)'))),
+      pf.missing&&pf.missing.length?h('div',{class:'muted small'},'Missing: '+pf.missing.join('; ')):null,ul(pf.assumptions)),
+    sect('Competitors ('+(r.competitors||[]).length+')',...(r.competitors||[]).slice(0,10).map(c=>h('div',{class:'row'},h('span',{class:'l'},link(c.url,c.title)),h('span',null,c.price?money(c.price)+(c.size_ml?' / '+c.size_ml+'ml':''):'')))),
+    sect('Where to buy',...(r.suppliers||[]).map(c=>h('div',{class:'row'},h('span',{class:'l'},link(c.url,c.where||c.url)),h('span',null,c.price?money(c.price)+(c.size_ml?' / '+c.size_ml+'ml':''):''))),(r.suppliers||[]).length?h('div',{class:'muted small'},'Authenticity is not verified.'):h('div',{class:'muted'},'No supplier price found.')),
+    sect('Keywords and tags',h('div',null,'Main: '+((r.keywords||{}).primary||'n/a')),(r.seo_plan||{}).tags&&r.seo_plan.tags.length?h('div',{class:'muted'},r.seo_plan.tags.join(', ')):null),
+    sect('Risks',ul((r.risks||[]).map(x=>x.kind+': '+x.text))),
+    sect('Proposed improvements',ul(r.recommendations)),
+    sect('Sources ('+(r.sources||[]).length+')',...(r.sources||[]).slice(0,25).map(x=>h('div',{class:'row'},h('span',{class:'l'},link(x.url,x.name)),h('span',{class:'muted small'},x.reliability+' • '+x.accessed)))),
+    sect('Limitations',ul(r.limitations)));
+}
 function deepCard(i,f){
   const key='deep'+i.id,open=OPEN.has(key),t=f&&DEEPTEXT[f.name];
-  const body=open?(t?h('div',{class:'field'},h('div',{class:'fh'},h('span',{class:'tag'},'Report'),h('button',{class:'btn ghost small',type:'button',onclick:()=>copy(t,'Report')},'Copy')),h('pre',null,t)):h('div',{class:'pend'},h('span',{class:'spin'}),'Opening the report\u2026')):null;
-  return h('div',{class:'item','data-key':key},h('div',{class:'top'},h('div',null,h('div',{class:'tag'},f?'Deep report ready':'Not searched yet'),h('h3',null,i.name),h('div',{class:'meta'},f?'Competitors, keywords, scent notes and where to buy.':'Click to dig into this drafted perfume (about a minute).'))),
+  const body=open?(t?reportView(t):h('div',{class:'pend'},h('span',{class:'spin'}),'Opening the report…')):null;
+  return h('div',{class:'item','data-key':key},h('div',{class:'top'},h('div',null,h('div',{class:'tag'},f?'Deep report ready':'Not researched yet'),h('h3',null,i.name),h('div',{class:'meta'},f?'Score, verdict, profit, competitors, sources.':'Click to run the full independent research (about 2 minutes).'))),
     body,h('div',{class:'actions'},f?h('button',{class:'btn',type:'button',onclick:()=>toggleDeep(i,f)},open?'Hide the report':'Open the report'):null,
-      h('button',{class:f?'btn ghost':'btn',type:'button',onclick:()=>enqueue('deepsearch '+clean(i.name))},f?'Search again':'Deep search this')));
+      h('button',{class:f?'btn ghost':'btn',type:'button',onclick:()=>enqueue('deep research '+clean(i.name))},f?'Request another run':'Deep research this')));
 }
 async function toggleDeep(i,f){const key='deep'+i.id;if(OPEN.has(key)){OPEN.delete(key);return renderInbox()}OPEN.add(key);renderInbox();
-  if(!DEEPTEXT[f.name]){try{const r=await gh(`/repos/${REPO}/contents/deep/${encodeURIComponent(f.name)}?ref=main`,{headers:{'Accept':'application/vnd.github.raw+json'},cache:'no-store'});if(!r.ok)throw 0;DEEPTEXT[f.name]=await r.text()}catch(e){toast('Could not open the report.');OPEN.delete(key)}renderInbox()}}
+  if(!DEEPTEXT[f.name]){try{DEEPTEXT[f.name]=await ghRaw(`/repos/${REPO}/contents/reports/deep-research/${encodeURIComponent(f.name)}?ref=main`)}catch(e){toast('Could not open the report.');OPEN.delete(key)}renderInbox()}}
 function infoCard(tag,title,meta,extra){return h('div',{class:'item'},h('div',{class:'top'},h('div',null,h('div',{class:'tag'},tag),h('h3',null,title),meta?h('div',{class:'meta'},meta):null)),extra)}
 function wants(id){
   const out=[];
@@ -423,7 +444,7 @@ function wants(id){
   }else if(id==='deep_researcher'){
     const c=OV.ideas.filter(i=>['Shortlisted','Listed'].includes(i.status)&&draftFile(i));
     c.forEach(i=>out.push(deepCard(i,deepFile(i))));
-    if(!c.length)out.push(h('div',{class:'allclear'},h('b',null,'Nothing to dig into yet'),h('div',{class:'muted'},'When the Listing writer has a draft, a "Deep search this" button shows up here and on the draft.')));
+    if(!c.length)out.push(h('div',{class:'allclear'},h('b',null,'Nothing to dig into yet'),h('div',{class:'muted'},'When the Listing writer has a draft, a "Deep research this" button shows up here and on the draft.')));
   }else if(id==='store_manager'){
     if(OV.low_stock.length)out.push(h('div',{class:'item'},h('div',{class:'tag'},'Low on stock'),...OV.low_stock.map(s=>h('div',{class:'row'},h('span',{class:'l'},s.name),h('span',{class:'muted'},s.qty+' '+s.unit),(OV.shopping||[]).some(x=>x.toLowerCase()===s.name.toLowerCase())?h('span',{class:'muted small'},'on your list'):h('button',{class:'btn ghost small',type:'button',onclick:()=>enqueue('restock '+clean(s.name))},'+ Shopping list')))));
     if(OV.orders_to_review)out.push(infoCard('Orders',OV.orders_to_review+' order(s) don\u2019t match any stock item','Matching orders to stock is done on your computer for now.'));
@@ -462,7 +483,7 @@ function setMode(on){$('ownerBtn').textContent=on?'🔓 Owner mode':'🔒 Locked
 async function loadOwner(){
   if(!TOKEN)return false;
   try{OV=await ghRaw(`/repos/${REPO}/contents/owner/overview.json?ref=main`)}catch(e){return false}
-  for(const k of ['drafts','reports','deep']){try{const r=await gh(`/repos/${REPO}/contents/${k}?ref=main`,{cache:'no-store'});if(r.ok)LISTS[k]=(await r.json()).filter(f=>f.name.endsWith('.md')).sort((a,b)=>b.name.localeCompare(a.name))}catch(e){}}
+  for(const k of ['drafts','reports','deep']){const ext=k==='deep'?'.json':'.md';try{const r=await gh(`/repos/${REPO}/contents/${k==='deep'?'reports/deep-research':k}?ref=main`,{cache:'no-store'});if(r.ok)LISTS[k]=(await r.json()).filter(f=>f.name.endsWith(ext)).sort((a,b)=>b.name.localeCompare(a.name))}catch(e){}}
   
   renderInbox();return true;
 }
@@ -481,7 +502,7 @@ function decide(item,verb){BUSY.add(item.id);enqueue(`${verb} ${item.name}`,item
 function clean(t){return String(t||'').replace(/\|/g,' ').replace(/::/g,':').replace(/\s+/g,' ').trim()}
 function enqueue(cmd,item){
   const word=cmd.trim().split(' ')[0].toLowerCase();
-  if(!TOKEN)return;if(!['status','research','briefing','shortlist','reject','reset','listed','rule','redo','addperfume','restock','restocked','deepsearch'].includes(word)){toast('I don\u2019t understand that order.');return}
+  if(!TOKEN)return;if(!['status','research','briefing','shortlist','reject','reset','listed','rule','redo','addperfume','restock','restocked','deepsearch','deep'].includes(word)){toast('I don\u2019t understand that order.');return}
   if(item)BUSY.add(item.id);QUEUE.push({cmd,item});if(!PENDING)flush();else toast('Queued. It runs right after the current one.');
 }
 async function flush(){
