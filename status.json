@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T11:15:42+00:00",
+ "generated_at": "2026-12-05T12:14:21+00:00",
  "agents": [
   {
    "id": "manager",
@@ -7,7 +7,7 @@
    "role": "Runs the team, sends your daily briefing",
    "state": "idle",
    "line": "0 open task(s) across the team",
-   "minutes_ago": 2454
+   "minutes_ago": 2512
   },
   {
    "id": "store_manager",
@@ -15,7 +15,7 @@
    "role": "Orders, stock and listings",
    "state": "idle",
    "line": "4 item(s) low on stock",
-   "minutes_ago": 79
+   "minutes_ago": 137
   },
   {
    "id": "researcher",
@@ -23,7 +23,7 @@
    "role": "Finds perfume ideas",
    "state": "idle",
    "line": "0 idea(s) waiting for your decision",
-   "minutes_ago": 2454
+   "minutes_ago": 2512
   },
   {
    "id": "listing_writer",
@@ -31,7 +31,7 @@
    "role": "Drafts listings for you to approve",
    "state": "idle",
    "line": "No drafts waiting",
-   "minutes_ago": 8893
+   "minutes_ago": 8951
   },
   {
    "id": "deep_researcher",
@@ -39,7 +39,7 @@
    "role": "Digs into a drafted perfume when you ask",
    "state": "idle",
    "line": "Waiting for you to ask",
-   "minutes_ago": 7926
+   "minutes_ago": 7985
   }
  ],
  "messages": [
@@ -47,61 +47,61 @@
    "from": "researcher",
    "to": "manager",
    "text": "I found new perfume ideas",
-   "minutes_ago": 2452
+   "minutes_ago": 2510
   },
   {
    "from": "manager",
    "to": "researcher",
    "text": "Find more perfume ideas",
-   "minutes_ago": 2454
+   "minutes_ago": 2512
   },
   {
    "from": "researcher",
    "to": "manager",
    "text": "I found new perfume ideas",
-   "minutes_ago": 6705
+   "minutes_ago": 6763
   },
   {
    "from": "manager",
    "to": "store_manager",
    "text": "Check stock and unmatched orders",
-   "minutes_ago": 7867
-  },
-  {
-   "from": "deep_researcher",
-   "to": "manager",
-   "text": "A deep search report is ready",
    "minutes_ago": 7926
   },
   {
-   "from": "owner",
-   "to": "deep_researcher",
-   "text": "Deep search a drafted perfume",
-   "minutes_ago": 7971
-  },
-  {
    "from": "deep_researcher",
    "to": "manager",
    "text": "A deep search report is ready",
-   "minutes_ago": 8786
-  },
-  {
-   "from": "deep_researcher",
-   "to": "manager",
-   "text": "A deep search report is ready",
-   "minutes_ago": 8787
+   "minutes_ago": 7985
   },
   {
    "from": "owner",
    "to": "deep_researcher",
    "text": "Deep search a drafted perfume",
-   "minutes_ago": 8790
+   "minutes_ago": 8030
   },
   {
    "from": "deep_researcher",
    "to": "manager",
    "text": "A deep search report is ready",
-   "minutes_ago": 8795
+   "minutes_ago": 8844
+  },
+  {
+   "from": "deep_researcher",
+   "to": "manager",
+   "text": "A deep search report is ready",
+   "minutes_ago": 8846
+  },
+  {
+   "from": "owner",
+   "to": "deep_researcher",
+   "text": "Deep search a drafted perfume",
+   "minutes_ago": 8849
+  },
+  {
+   "from": "deep_researcher",
+   "to": "manager",
+   "text": "A deep search report is ready",
+   "minutes_ago": 8853
   }
  ],
  "owner": {
