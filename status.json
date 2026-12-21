@@ -1,13 +1,13 @@
 {
- "generated_at": "2026-12-20T22:35:11+00:00",
+ "generated_at": "2026-12-21T02:24:17+00:00",
  "agents": [
   {
    "id": "manager",
    "name": "Manager",
    "role": "Runs the team, sends your daily briefing",
-   "state": "idle",
-   "line": "0 open task(s) across the team",
-   "minutes_ago": 9121
+   "state": "working",
+   "line": "1 open task(s) across the team",
+   "minutes_ago": 2
   },
   {
    "id": "store_manager",
@@ -15,7 +15,7 @@
    "role": "Orders, stock and listings",
    "state": "idle",
    "line": "4 item(s) low on stock",
-   "minutes_ago": 66
+   "minutes_ago": 295
   },
   {
    "id": "researcher",
@@ -23,7 +23,7 @@
    "role": "Finds perfume ideas",
    "state": "needs_you",
    "line": "1 idea(s) waiting for your decision",
-   "minutes_ago": 7828
+   "minutes_ago": 2
   },
   {
    "id": "listing_writer",
@@ -31,7 +31,7 @@
    "role": "Drafts listings for you to approve",
    "state": "idle",
    "line": "No drafts waiting",
-   "minutes_ago": 31172
+   "minutes_ago": 31401
   },
   {
    "id": "deep_researcher",
@@ -39,69 +39,69 @@
    "role": "Digs into a drafted perfume when you ask",
    "state": "idle",
    "line": "Waiting for you to ask",
-   "minutes_ago": 14848
+   "minutes_ago": 15077
   }
  ],
  "messages": [
   {
-   "from": "researcher",
-   "to": "manager",
-   "text": "I found new perfume ideas",
-   "minutes_ago": 7822
-  },
-  {
    "from": "manager",
    "to": "researcher",
    "text": "Find more perfume ideas",
-   "minutes_ago": 9121
+   "minutes_ago": 2
   },
   {
    "from": "manager",
    "to": "store_manager",
    "text": "Check stock and unmatched orders",
-   "minutes_ago": 9121
+   "minutes_ago": 2
+  },
+  {
+   "from": "researcher",
+   "to": "manager",
+   "text": "I found new perfume ideas",
+   "minutes_ago": 8052
+  },
+  {
+   "from": "manager",
+   "to": "researcher",
+   "text": "Find more perfume ideas",
+   "minutes_ago": 9350
+  },
+  {
+   "from": "manager",
+   "to": "store_manager",
+   "text": "Check stock and unmatched orders",
+   "minutes_ago": 9350
   },
   {
    "from": "deep_researcher",
    "to": "manager",
    "text": "A deep search report is ready",
-   "minutes_ago": 14848
+   "minutes_ago": 15077
   },
   {
    "from": "owner",
    "to": "deep_researcher",
    "text": "Deep search a drafted perfume",
-   "minutes_ago": 14849
+   "minutes_ago": 15078
   },
   {
    "from": "researcher",
    "to": "manager",
    "text": "I found new perfume ideas",
-   "minutes_ago": 18882
+   "minutes_ago": 19111
   },
   {
    "from": "researcher",
    "to": "manager",
    "text": "I found new perfume ideas",
-   "minutes_ago": 20068
+   "minutes_ago": 20297
   },
   {
    "from": "manager",
    "to": "researcher",
    "text": "Find more perfume ideas",
-   "minutes_ago": 20069
-  },
-  {
-   "from": "manager",
-   "to": "store_manager",
-   "text": "Check stock and unmatched orders",
-   "minutes_ago": 20069
-  },
-  {
-   "from": "researcher",
-   "to": "manager",
-   "text": "I found new perfume ideas",
-   "minutes_ago": 24731
+   "minutes_ago": 20298
   }
  ],
  "owner": {
